@@ -20,23 +20,27 @@ endpoint. Retries happen inside the breaker, not around it.
 A circuit breaker in a system prompt is a suggestion, not a breaker. Delegation
 caps are therefore enforced in a plugin keyed by session.
 
-Reference defaults:
+Reference defaults per session or milestone orchestrator instance:
 
 | Budget | Default |
 | --- | --- |
-| Total delegations per session | 50 |
-| Delegations to one agent per session | 20 |
-| Resumes of known child sessions | 20 |
+| Total delegations per session / milestone | 20 |
+| Delegations to one agent per session / milestone | 8 |
+| Resumes of known child sessions | 12 |
 
 Resuming a known child does not consume the normal spawn count, because the
-work is already inside that session. It still consumes the resume cap.
+work is already inside that session. It still consumes the resume cap. In
+long-horizon `milestone-team` runs, handing off to a fresh
+`project-orchestrator` between milestones resets working context cleanly via
+structured artifacts instead of stretching one session to 50+ delegations.
 
 When a cap is crossed, the guard blocks the tool call with a clear message:
 
 - do not call the same agent again in this session
 - verify existing output first
 - resume the unfinished session instead of spawning a new one
-- summarize and stop if no progress is possible
+- hand off to a fresh milestone orchestrator or summarize and stop if no
+  progress is possible
 
 The guard is fail-open for internal errors: a bug in the guard should not block
 all work. The prompt also states the budget so the model does not treat the cap
@@ -45,14 +49,18 @@ as a surprise.
 ## Loop guard and stall detection
 
 Long-running autonomy can fail in two ways: infinite iteration and repeated
-identical attempts.
+attempts that make no real progress (including minor flag or wording tweaks).
 
 The harness uses:
 
 - **Iteration bound:** default maximum eight loop turns.
-- **Stall detector:** hash tool call and arguments; three identical calls in a
-  short window is suspicious, and two identical verification failures stop the
-  loop.
+- **Stall and zero-progress detector:** combine three signals:
+  1. normalized tool-call argument hashing (three identical calls in a short
+     window trigger a warning),
+  2. repository state diff hashing (`git status` / `git diff` unchanged across
+     consecutive implementation turns), and
+  3. normalized failure signatures (two identical verification errors stop the
+     loop).
 - **Explicit exit:** `DONE` requires verify success; `BLOCKED` requires a
   concrete blocker description.
 - **State file:** loop state is stored as structured JSON on disk, not only in
@@ -100,6 +108,11 @@ then narrow ask rules, then explicit deny rules for irreversible damage.
   managers, recursive removal, force push.
 - `deny` for irreversible targets: formatting disks, writing to block devices,
   deleting the filesystem root.
+
+Glob rules alone are Layer 1 only: flag reordering (`rm -fr` vs `rm -rf`),
+subshells, or alternative commands (`find -delete`) can bypass naive patterns.
+Pair static rules with a `destructive-permissions` plugin hook that parses and
+normalizes shell commands before execution.
 
 A subtle trap: an agent's own permission block can override the top-level
 policy. A guard plugin transforms agent permissions so destructive shell rules

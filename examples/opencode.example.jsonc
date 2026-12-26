@@ -5,13 +5,18 @@
 
   // Permission resolution: the last matching rule wins.
   // Put broad allows first, narrow risks as ask, irreversible actions as deny.
+  // Note: glob patterns are Layer 1 only (they do not catch flag reordering such
+  // as `rm -fr /` or subshell wrappers); pair them with the
+  // `destructive-permissions` plugin hook that normalizes shell commands.
   "permissions": [
     { "action": "shell", "resource": "*", "effect": "allow" },
     { "action": "shell", "resource": "sudo*", "effect": "ask" },
     { "action": "shell", "resource": "*systemctl *", "effect": "ask" },
     { "action": "shell", "resource": "*rm -rf*", "effect": "ask" },
+    { "action": "shell", "resource": "*rm -fr*", "effect": "ask" },
     { "action": "shell", "resource": "*git push --force*", "effect": "ask" },
     { "action": "shell", "resource": "rm -rf /", "effect": "deny" },
+    { "action": "shell", "resource": "rm -rf /*", "effect": "deny" },
     { "action": "shell", "resource": "mkfs*", "effect": "deny" },
     { "action": "shell", "resource": "dd *of=/dev/sd*", "effect": "deny" },
 
@@ -19,16 +24,19 @@
     { "action": "glob", "resource": "*", "effect": "allow" },
     { "action": "grep", "resource": "*", "effect": "allow" },
 
-    // Deny delegation globally; grant it only on sanctioned fan-out agents.
+    // Deny delegation globally; grant it only on sanctioned fan-out agents
+    // (for example, `orchestrator`, `sentinel`, and `project-orchestrator`).
     { "action": "subagent", "resource": "*", "effect": "deny" },
     { "action": "external_directory", "resource": "*", "effect": "ask" }
   ],
 
+  // Optional MCP servers. Prefer installed CLIs (e.g. `gh`) when a full MCP
+  // tool catalog would bloat context without adding capabilities.
   "mcp": {
     "servers": {
       "github": {
         "type": "local",
-        "command": ["npx", "-y", "@modelcontextprotocol/server-github"],
+        "command": ["github-mcp-server", "stdio"],
         "environment": {
           "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_TOKEN}"
         }

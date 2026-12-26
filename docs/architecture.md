@@ -73,21 +73,26 @@ optional color, and permissions. Typical roles:
 
 | Role | Mode | Function |
 | --- | --- | --- |
-| `orchestrator` | primary | Frame, route, delegate, aggregate, report |
+| `orchestrator` | primary | Frame, interview/scope, route, delegate, aggregate, report |
+| `sentinel` | subagent (fan-out) | Long-horizon liaison, progress tracking, orchestrator restart, final `success-auditor` trigger |
+| `project-orchestrator` | subagent (fan-out) | Milestone decomposition, exclusive file ownership, parallel wave dispatch, successor handoff |
 | `architect` | subagent | System design and interfaces |
 | `planner` | subagent | Atomic task decomposition |
-| `researcher` | subagent | External docs, APIs, best practices |
-| `code-writer` | subagent | Implementation |
-| `reviewer` | subagent | Read-only quality gate |
+| `explorer` / `researcher` | subagent | Read-only codebase tracing, external docs, APIs |
+| `code-writer` | subagent | Scoped implementation inside owned files/worktree |
+| `reviewer` / `critic` | subagent | Strictly read-only quality and correctness gate |
 | `tester` | subagent | Test and verification gate |
+| `challenger` | subagent | Adversarial stress-testing, edge cases, failure-path probes |
+| `auditor` / `success-auditor` | subagent | Integrity-mode enforcement, real-execution evidence check, end-to-end sign-off |
 | `security` | subagent | Security stop gate |
 | `memory-manager` | subagent | Consolidation and memory maintenance |
 | `resilience-engineer` | subagent | Breakers, retries, fallbacks |
 | `harness-optimizer` | subagent | Harness reliability and cost review |
 | `agent-evaluator` | subagent | Quality scorecards |
 
-Subagents are leaves unless explicitly sanctioned as fan-out points. See
-`docs/security.md` for the permission model.
+Subagents are leaves unless explicitly sanctioned as fan-out points
+(`orchestrator`, `sentinel`, `project-orchestrator`). See `docs/security.md`
+for the permission model.
 
 ### 4. Skills
 
@@ -194,9 +199,9 @@ sequenceDiagram
 ### Add an agent
 
 Create `agents/<name>.md` with minimal frontmatter. Give it the narrowest
-permissions required. Read-only gates should deny `edit`, `write`, and `patch`.
-Subagents inherit global restrictions; do not grant `subagent` permission unless
-the role is an explicit fan-out point.
+permissions required. Read-only gates should deny `edit`, `write`, `patch`,
+`todowrite`, and `shell`. Subagents inherit global restrictions; do not grant
+`subagent` permission unless the role is an explicit fan-out point.
 
 ### Add a skill
 

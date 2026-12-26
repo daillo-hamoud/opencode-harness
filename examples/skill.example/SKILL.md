@@ -35,7 +35,7 @@ description. Do not use it for unrelated tasks.
 ## Output format
 
 ```text
-STATUS: PASS | FAIL | BLOCKED
+STATUS: PASS | FAIL | NEEDS_REVISION | ESCALATE | BLOCKED
 RESULT: concise summary
 EVIDENCE: command and key output
 ISSUES: remaining problems or none

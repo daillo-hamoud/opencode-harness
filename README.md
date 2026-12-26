@@ -15,47 +15,49 @@ project data, no credentials, no operational scripts, and no runtime state.
 | --- | --- |
 | `README.md` | System overview, invariants, and reading guide |
 | `docs/architecture.md` | Layers, component map, request lifecycle, extension points |
-| `docs/orchestration.md` | Orchestrator model, routing, delegation contract, loop, budgets |
-| `docs/verification.md` | Deterministic gates, judge separation, evals, hidden oracle |
-| `docs/memory.md` | Episodic, semantic, and procedural memory; dreaming; privacy |
-| `docs/resilience.md` | Circuit breakers, retries, failover, stall detection, degradation |
+| `docs/orchestration.md` | Orchestrator model, Teamwork-style delegation, milestone handoffs, loop, budgets |
+| `docs/verification.md` | Deterministic gates, adversarial judges, evals, hidden oracle |
+| `docs/memory.md` | Episodic, semantic, and procedural memory; adoption profiles; dreaming; privacy |
+| `docs/resilience.md` | Circuit breakers, zero-progress stall detection, failover, degradation |
 | `docs/security.md` | Trust boundaries, permissions, secret protection, swarm guard |
 | `docs/observability.md` | Session brief, telemetry, traces, harness probe, drift checks |
 | `examples/opencode.example.jsonc` | Minimal configuration skeleton and permission ordering |
 | `examples/gates.example.json` | Gate registry schema and representative entries |
-| `examples/agent.example.md` | Agent definition template with frontmatter and output contract |
+| `examples/agent.example.md` | Read-only reviewer agent template with frontmatter and output contract |
 | `examples/skill.example/SKILL.md` | Skill definition template |
+| `examples/scripts/run-gates.py` | Minimal runnable gate schema validator and deterministic runner |
+| `examples/plugins/guards.example.ts` | Minimal out-of-band circuit breaker and `.env` guard plugin skeleton |
 
 ## High-level architecture
 
 ```mermaid
 flowchart LR
-    U[User request] --> O[Orchestrator primary agent]
-    O --> R{Router}
-    R -->|Keyword fast path| P[Planner or Architect]
-    R -->|LLM fallback| P
-    P --> W[Worker agents and skills]
-    W --> G{Independent gates}
-    G -->|reviewer / tester / security| V[Deterministic verification]
+    U[User request] --> O[Orchestrator / Scoping Interview]
+    O --> R{Pattern Router}
+    R -->|Direct / Iterative| W[Direct edit or iterative worker]
+    R -->|Distributed / Milestone Team| S[Sentinel & Project Orchestrator]
+    S -->|Exclusive file ownership + artifact handoffs| W
+    W --> G{Adversarial gates}
+    G -->|critic / challenger / auditor / security| V[Deterministic verification]
     G -->|FAIL| W
-    V -->|exit 0| D[DONE and memory update]
+    V -->|exit 0| D[Success Auditor -> DONE and memory update]
     V -->|FIX| W
     V -->|ESCALATE| O
     H[Plugins and hook layer] -. out-of-band guards .-> O
     H -. budgets, failover, privacy .-> W
     M[(Memory: episodic, semantic, procedural)] <--> O
     M <--> H
-    S[(State directory)] <--> H
+    S_DIR[(State directory)] <--> H
 ```
 
 ## Core invariants
 
 1. **One orchestrator owns the outcome.** The primary agent frames the task,
-   chooses the smallest sufficient pipeline, delegates only when there is a
+   chooses the smallest sufficient pattern, delegates only when there is a
    real benefit, and reports the verified result.
 2. **Producer and judge are separate.** Code or content is never validated by
-   the agent that produced it. Review, tests, and security gates are separate
-   agents.
+   the agent that produced it. `critic`/`reviewer`, `tester`, `challenger`,
+   `auditor`, and `security` gates are separate agents.
 3. **DONE requires deterministic proof.** A run is complete only after a real
    verification command exits 0. An autonomous loop cannot emit DONE while its
    verify command fails.
@@ -63,7 +65,7 @@ flowchart LR
    skipped. Important constraints are enforced out of band by hooks, gates,
    permission checks, and tests.
 5. **Gates are mandatory, not confidence-based.** Review and test gates are
-   always delegated. A security gate that fails stops the pipeline.
+   always delegated. A security or integrity gate that fails stops the pipeline.
 6. **Guardrails live outside the prompt.** Circuit breakers, permission
    transforms, secret protection, and loop stopping logic run in the harness
    layer, not in model instructions.
@@ -72,8 +74,9 @@ flowchart LR
 8. **Privacy mode is hermetic.** A private session performs no memory read or
    write, emits no session log, extracts no pattern, and avoids private MCP
    surfaces.
-9. **No unbounded swarm.** Delegation is capped per session and leaf subagents
-   cannot spawn their own children with a fresh budget.
+9. **No unbounded swarm.** Delegation is capped per session/milestone, leaf
+   subagents cannot spawn their own children, and long-horizon projects hand off
+   between milestones via clean artifacts instead of bloating one session.
 10. **Measure before adopting.** Harness changes are compared against a
     deterministic baseline; a regression is fixed or reverted.
 11. **Evidence before claims.** Never report success without reading the real

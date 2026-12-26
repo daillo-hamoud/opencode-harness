@@ -1,50 +1,50 @@
 {
   "_doc": "Gate registry example. The runner executes each command in cwd and fails loudly when any gate fails.",
-  "_version": "1.0.0",
+  "_version": "1.1.0",
   "gates": [
     {
       "id": "gates-schema",
       "severity": "notify",
-      "classe": "a gate entry silently lacks an explicit severity or command",
-      "cwd": "/home/user/opencode",
-      "commande": "python3 config/scripts/check-gates-schema.py",
-      "attend": "every gate has id, commande, and severity in {notify, report}",
+      "failure_class": "a gate entry silently lacks an explicit severity or command",
+      "cwd": ".",
+      "command": "python3 examples/scripts/run-gates.py --check-schema --registry examples/gates.example.json",
+      "expected": "every gate has id, command, failure_class, expected, and severity in {notify, report}",
       "incident_source": "schema audit"
     },
     {
       "id": "permission-order",
       "severity": "notify",
-      "classe": "effective permissions lose ask and deny ordering",
-      "cwd": "/home/user/opencode",
-      "commande": "python3 config/scripts/check-permission-order.py",
-      "attend": "resolved agent permissions preserve broad allow, narrow ask, explicit deny",
+      "failure_class": "effective permissions lose ask and deny ordering",
+      "cwd": ".",
+      "command": "python3 scripts/check-permission-order.py",
+      "expected": "resolved agent permissions preserve broad allow, narrow ask, explicit deny",
       "incident_source": "permission audit"
     },
     {
       "id": "swarm-guard",
       "severity": "notify",
-      "classe": "leaf subagent can spawn its own swarm with a fresh session budget",
-      "cwd": "/home/user/opencode",
-      "commande": "python3 config/scripts/check-swarm-guard.py",
-      "attend": "only sanctioned fan-out roles hold subagent permission; leaves are denied",
+      "failure_class": "leaf subagent can spawn its own swarm with a fresh session budget",
+      "cwd": ".",
+      "command": "python3 scripts/check-swarm-guard.py",
+      "expected": "only sanctioned fan-out roles hold subagent permission; leaves are denied",
       "incident_source": "orchestration audit"
     },
     {
       "id": "no-secrets",
       "severity": "report",
-      "classe": "credential-shaped value present in tracked files",
-      "cwd": "/home/user/opencode",
-      "commande": "python3 config/scripts/check-no-secrets.py",
-      "attend": "no secret pattern in versioned files",
+      "failure_class": "credential-shaped value present in tracked files",
+      "cwd": ".",
+      "command": "python3 scripts/check-no-secrets.py",
+      "expected": "no secret pattern in versioned files",
       "incident_source": "security audit"
     },
     {
       "id": "loop-selftest",
       "severity": "notify",
-      "classe": "autonomous loop state machine broken",
-      "cwd": "/home/user/opencode",
-      "commande": "python3 config/scripts/loopctl.py --selftest",
-      "attend": "iteration cap, stall breaker, verify gate, and oracle selftests pass",
+      "failure_class": "autonomous loop state machine broken",
+      "cwd": ".",
+      "command": "python3 scripts/loopctl.py --selftest",
+      "expected": "iteration cap, stall breaker, verify gate, and oracle selftests pass",
       "incident_source": "loop controller change"
     }
   ]
