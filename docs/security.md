@@ -20,7 +20,8 @@ Enable only the narrowest capability needed for each agent.
 
 Typical rules:
 
-- read-only gate agents deny `edit`, `write`, `patch`, and `todowrite`
+- read-only gate agents (`reviewer`/`critic`, `explorer`) deny `edit`, `write`,
+  `patch`, `todowrite`, and `shell`
 - leaf subagents deny `subagent`
 - only explicit fan-out agents receive `subagent` allow
 - broad shell allow first, narrow ask rules, then irreversible deny rules
@@ -40,10 +41,12 @@ parent session cap is bypassed and nesting is unbounded.
 The correct model:
 
 1. Deny `subagent` globally.
-2. Allow it explicitly on sanctioned fan-out roles only: the orchestrator and
-   the few nested orchestrator roles designed to delegate.
+2. Allow it explicitly on sanctioned fan-out roles only: `orchestrator`,
+   `sentinel`, and `project-orchestrator`.
 3. Keep every leaf subagent denied.
-4. Verify with an effective-permission oracle and a gate that checks both
+4. Assign exclusive file ownership (or isolated worktrees) and per-agent
+   scratch directories whenever workers run concurrently.
+5. Verify with an effective-permission oracle and a gate that checks both
    allowed spawners and denied leaves.
 
 ## Secret handling

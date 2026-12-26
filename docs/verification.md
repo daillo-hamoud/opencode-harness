@@ -16,17 +16,18 @@ Neither half validates its own producer.
 
 ## Gate registry
 
-`gates.json` is a versioned registry consumed by a runner script. A gate entry
+`gates.json` is a versioned registry consumed by a runner script (see the
+starter validator/runner in `examples/scripts/run-gates.py`). A gate entry
 defines what class of failure it prevents, how to run it, and what must be true.
 
 ```json
 {
   "id": "swarm-guard",
   "severity": "notify",
-  "classe": "leaf subagent can spawn its own swarm with a fresh budget",
-  "cwd": "/home/user/opencode",
-  "commande": "python3 config/scripts/check-swarm-guard.py",
-  "attend": "only sanctioned fan-out agents hold subagent permission",
+  "failure_class": "leaf subagent can spawn its own swarm with a fresh budget",
+  "cwd": ".",
+  "command": "python3 scripts/check-swarm-guard.py",
+  "expected": "only sanctioned fan-out agents hold subagent permission",
   "incident_source": "orchestration audit"
 }
 ```
@@ -37,14 +38,15 @@ Required fields:
 | --- | --- |
 | `id` | Stable short identifier |
 | `severity` | Explicit `notify` or `report`; no implicit default |
-| `classe` | Failure class being prevented |
-| `cwd` | Working directory for the command |
-| `commande` | Exact command to execute |
-| `attend` | The invariant that must hold |
+| `failure_class` | Failure class being prevented |
+| `cwd` | Working directory for the command (relative to harness root) |
+| `command` | Exact command to execute |
+| `expected` | The invariant that must hold |
 | `incident_source` | Why the gate exists |
 
 The runner executes every entry, reports each status, and exits non-zero when
-any gate fails. Support running one gate by id for fast iteration.
+any gate fails. Support `--check-schema` for offline validation and `--gate <id>`
+for fast iteration.
 
 ## Gate categories
 
@@ -66,17 +68,21 @@ any gate fails. Support running one gate by id for fast iteration.
 Project-specific gates belong in the project's own registry, not in the generic
 reference layer.
 
-## Judge separation
+## Judge separation and adversarial gates
 
 | Output | Mandatory judge |
 | --- | --- |
-| Code changes | `reviewer`, then `tester` |
-| Security-sensitive code | `security`; stop on `FAIL` |
+| Code changes | `reviewer` (`critic`), then `tester` |
+| Complex or milestone code | `critic`, `challenger` (stress/failure-path tests), and `auditor` |
+| Security-sensitive code | `security` + `challenger`; stop on `FAIL` |
 | Documentation or content | `reviewer` or a dedicated content gate |
 | Memory operations | `memory-manager` plus review |
+| Long-horizon milestone project | `auditor` per milestone + `success-auditor` end-to-end gate |
 | Autonomous loop | Verify command and optional hidden oracle |
 
 Confidence is not a substitute for a gate. Mandatory gates are always delegated.
+In `demo` and `benchmark` integrity modes, `auditor` verifies test results
+against real execution logs and flags mocked or reverse-engineered passes.
 
 ## Verification rule for the orchestrator
 

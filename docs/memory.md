@@ -11,6 +11,18 @@
 The memory system is not a transcript dump. A session writes a memory entry
 only when it produced a decision, a change, or a reusable lesson.
 
+## Adoption profiles: start lean
+
+Do not enable the full memory machinery on day one. Adopt in two stages:
+
+- **Minimal viable profile (recommended default):**
+  1. **Core invariants** (short, injected at start and after compaction)
+  2. **Incident log** (append-only error -> root cause -> rule entries)
+  3. **Skill registry / map** (which agent owns which procedural skill)
+- **Advanced profile (add only when session volume justifies it):**
+  episodic rotation, SQLite FTS5 search index, dreaming buffer/proposals,
+  bi-temporal validity, and adaptive forgetting.
+
 ## File roles
 
 A clean layout separates fast-loading indexes from detailed stores:
